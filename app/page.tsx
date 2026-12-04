@@ -3,7 +3,7 @@ import { SiteFrame } from "@/components/site-frame";
 
 export default function Home() {
   return (
-    <SiteFrame>
+    <SiteFrame related>
       <Generator />
     </SiteFrame>
   );
