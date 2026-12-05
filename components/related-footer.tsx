@@ -9,6 +9,27 @@ export type RelatedEntry = { relatedTools: RelatedItem[]; relatedPosts: RelatedI
 
 const TOOL_ID = "fieldtrip";
 const RELATED_URL = "https://mymallow.cloud/tools/related.json";
+const QUIZ_SECTION: RelatedItem = {
+  title: "퀴즈",
+  url: "https://mymallow.cloud/quiz/",
+  thumb: null,
+  desc: "초성, 속담, 맞춤법, 영단어 퀴즈를 모아 둔 페이지입니다.",
+};
+
+function isQuizSection(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === "mymallow.cloud" && parsed.pathname.replace(/\/+$/, "") === "/quiz";
+  } catch {
+    return false;
+  }
+}
+
+/** 추천 목록을 받아 온 뒤에도, 받아 오지 못했을 때도 퀴즈 링크는 남긴다. */
+function withQuizSection(entry: RelatedEntry): RelatedEntry {
+  if (entry.relatedTools.some((item) => isQuizSection(item.url))) return entry;
+  return { ...entry, relatedTools: [...entry.relatedTools, QUIZ_SECTION] };
+}
 
 function safeHttps(value: unknown): value is string {
   return typeof value === "string" && value.startsWith("https://");
@@ -108,7 +129,8 @@ export function RelatedFooter() {
     };
   }, []);
 
-  if (entry.relatedTools.length === 0 && entry.relatedPosts.length === 0) return null;
+  const visible = withQuizSection(entry);
+  if (visible.relatedTools.length === 0 && visible.relatedPosts.length === 0) return null;
 
   return (
     <section aria-labelledby="related-heading" data-related-footer className="mt-10">
@@ -116,10 +138,10 @@ export function RelatedFooter() {
         같이 보면 좋은
       </h2>
       <div className="mt-1 border-t border-[#e8edf3]">
-        {entry.relatedTools.map((item) => (
+        {visible.relatedTools.map((item) => (
           <Row key={item.url} item={item} kind="tool" />
         ))}
-        {entry.relatedPosts.map((item) => (
+        {visible.relatedPosts.map((item) => (
           <Row key={item.url} item={item} kind="post" />
         ))}
       </div>
