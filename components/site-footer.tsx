@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { OPERATOR } from "@/lib/operator";
+
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-slate-200 bg-white">
@@ -16,7 +18,17 @@ export function SiteFooter() {
         <Link href="/terms" className="hover:text-slate-800">
           이용약관
         </Link>
+        <a href={OPERATOR.contactUrl} className="hover:text-slate-800">
+          문의
+        </a>
       </nav>
+      <p className="pb-8 text-center text-xs text-slate-400">
+        운영{" "}
+        <a href={OPERATOR.url} className="hover:text-slate-700">
+          {OPERATOR.name}
+        </a>{" "}
+        · {OPERATOR.email}
+      </p>
     </footer>
   );
 }

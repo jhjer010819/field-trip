@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SiteFrame } from "@/components/site-frame";
+import { OPERATOR } from "@/lib/operator";
 
 const faqs = [
   {
@@ -76,6 +77,24 @@ export default function AboutPage() {
                 <p className="mt-0.5 text-slate-600">{item.answer}</p>
               </div>
             ))}
+          </div>
+
+          <div>
+            <h2 className="mb-2 font-bold text-slate-800">🏡 운영</h2>
+            <p>
+              <a href={OPERATOR.url} className="font-semibold text-indigo-700 underline underline-offset-2">
+                {OPERATOR.name}
+              </a>
+              는 영유아·초등 아이를 키우는 부모가 바로 쓸 수 있는 도구와 생활 안내를 만듭니다. 이 도구는 무료이며, 운영비를
+              위해 문장 결과 아래에 광고가 표시됩니다.
+            </p>
+            <p className="mt-1">
+              문장이 이상하거나 고쳤으면 하는 점이 있으면{" "}
+              <a href={`mailto:${OPERATOR.email}`} className="font-semibold text-indigo-700 underline underline-offset-2">
+                {OPERATOR.email}
+              </a>
+              로 알려 주세요.
+            </p>
           </div>
 
           <p className="text-xs leading-5 text-slate-400">
