@@ -12,7 +12,7 @@ const RELATED_URL = "https://mymallow.cloud/tools/related.json";
 const QUIZ_SECTION: RelatedItem = {
   title: "퀴즈",
   url: "https://mymallow.cloud/quiz/",
-  thumb: null,
+  thumb: "https://mymallow.cloud/logo.png",
   desc: "초성, 속담, 맞춤법, 영단어 퀴즈를 모아 둔 페이지입니다.",
 };
 

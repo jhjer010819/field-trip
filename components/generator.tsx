@@ -52,7 +52,7 @@ import {
 } from "lucide-react";
 
 import { categories, categoryById, type DocKind, type GradeBand } from "@/lib/catalog";
-import { buildSentences, copyText, type SentenceOutput } from "@/lib/sentences";
+import { buildSentences, type SentenceOutput } from "@/lib/sentences";
 
 const ICONS: Record<string, LucideIcon> = {
   landmark: Landmark,
@@ -141,7 +141,7 @@ export function Generator() {
   const [companion, setCompanion] = useState("");
   const [phase, setPhase] = useState<"idle" | "loading" | "done">("idle");
   const [output, setOutput] = useState<SentenceOutput | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<CopyTarget | null>(null);
   const [purposeError, setPurposeError] = useState(false);
   const resultRef = useRef<HTMLElement>(null);
   const timerRef = useRef<number | null>(null);
@@ -176,7 +176,7 @@ export function Generator() {
       return;
     }
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    setCopied(false);
+    setCopied(null);
     setPhase("loading");
     setOutput(null);
     const snapshot = { doc, grade, categoryId, purposeIds, place, companion };
@@ -186,7 +186,7 @@ export function Generator() {
       window.setTimeout(() => {
         resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 40);
-    }, 1600);
+    }, 1000);
   }
 
   function reset() {
@@ -199,20 +199,25 @@ export function Generator() {
     setCompanion("");
     setPhase("idle");
     setOutput(null);
-    setCopied(false);
+    setCopied(null);
     setPurposeError(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  async function copyAll() {
+  async function copy(target: CopyTarget) {
     if (!output) return;
-    const text = copyText(doc, output);
+    const text =
+      target === "application"
+        ? output.application
+        : target === "report"
+          ? output.report
+          : `[신청서 제출용 사유]\n${output.application}\n\n[결과보고서 제출용 느낀점]\n${output.report}`;
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopied(target);
+      window.setTimeout(() => setCopied((current) => (current === target ? null : current)), 2000);
     } catch {
-      setCopied(false);
+      setCopied(null);
     }
   }
 
@@ -320,10 +325,10 @@ export function Generator() {
           type="button"
           onClick={generate}
           disabled={phase === "loading"}
-          className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#4f46e5] text-base font-semibold text-white shadow-sm transition hover:bg-[#4338ca] disabled:cursor-wait disabled:opacity-80"
+          className="sticky bottom-3 z-20 mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#4f46e5] text-base font-semibold text-white shadow-[0_8px_24px_rgba(79,70,229,0.35)] transition hover:bg-[#4338ca] disabled:cursor-wait disabled:opacity-90"
         >
           <Sparkles className="size-4" aria-hidden="true" />
-          {phase === "loading" ? "문장을 만드는 중" : "맞춤 사유/보고서 문장 3초 생성하기"}
+          {phase === "loading" ? "문장을 만드는 중" : "맞춤 사유/보고서 문장 1초 생성하기"}
         </button>
       </section>
 
@@ -352,25 +357,33 @@ export function Generator() {
             <div className="mt-4 flex flex-col gap-3">
               {showApplication ? (
                 <article className="rounded-2xl border border-indigo-100 bg-[#f4f3ff] p-4">
-                  <h3 className="text-sm font-bold text-indigo-700">[신청서 제출용 사유]</h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-indigo-700">[신청서 제출용 사유]</h3>
+                    <CopyButton done={copied === "application"} onClick={() => void copy("application")} tone="indigo" />
+                  </div>
                   <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-800">{output.application}</p>
                 </article>
               ) : null}
               {showReport ? (
                 <article className="rounded-2xl border border-emerald-100 bg-[#ecfdf3] p-4">
-                  <h3 className="text-sm font-bold text-emerald-700">[결과보고서 제출용 느낀점]</h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-emerald-700">[결과보고서 제출용 느낀점]</h3>
+                    <CopyButton done={copied === "report"} onClick={() => void copy("report")} tone="emerald" />
+                  </div>
                   <p className="mt-2 text-sm leading-7 text-slate-800">{output.report}</p>
                 </article>
               ) : null}
-              <div className="mt-1 grid gap-2 sm:grid-cols-[1fr_auto]">
-                <button
-                  type="button"
-                  onClick={() => void copyAll()}
-                  className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-slate-900 text-sm font-semibold text-white"
-                >
-                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                  {copied ? "복사했습니다" : "전체 문장 복사하기"}
-                </button>
+              <div className={`mt-1 grid gap-2 ${showApplication && showReport ? "sm:grid-cols-[1fr_auto]" : ""}`}>
+                {showApplication && showReport ? (
+                  <button
+                    type="button"
+                    onClick={() => void copy("all")}
+                    className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-slate-900 text-sm font-semibold text-white"
+                  >
+                    {copied === "all" ? <Check className="size-4" /> : <Copy className="size-4" />}
+                    {copied === "all" ? "복사했습니다" : "두 문장 한꺼번에 복사하기"}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={reset}
@@ -382,7 +395,7 @@ export function Generator() {
               </div>
               <p className="rounded-2xl border border-amber-200 bg-[#fff8e1] px-4 py-3 text-sm leading-6 text-amber-900">
                 <span aria-hidden="true">💡 </span>
-                안내: 문장 복사 후 학교 서식 사유란 및 보고서란에 바로 붙여넣으시면 됩니다.
+                안내: 칸마다 있는 복사 버튼으로 신청서 사유란과 보고서란에 따로 붙여넣으시면 됩니다.
               </p>
               <CoupangAd />
             </div>
@@ -490,6 +503,25 @@ function Chip({
     >
       {Icon ? <Icon className="size-4 shrink-0" /> : null}
       <span className="text-left leading-snug break-keep">{label}</span>
+    </button>
+  );
+}
+
+type CopyTarget = "application" | "report" | "all";
+
+function CopyButton({ done, onClick, tone }: { done: boolean; onClick: () => void; tone: "indigo" | "emerald" }) {
+  const colors =
+    tone === "indigo"
+      ? "border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+      : "border-emerald-200 text-emerald-700 hover:bg-emerald-100";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-9 shrink-0 items-center gap-1.5 rounded-xl border bg-white px-3 text-xs font-semibold transition ${colors}`}
+    >
+      {done ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+      {done ? "복사됨" : "이 칸 복사"}
     </button>
   );
 }
