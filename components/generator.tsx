@@ -186,7 +186,7 @@ export function Generator() {
       window.setTimeout(() => {
         resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 40);
-    }, 1000);
+    }, 1600);
   }
 
   function reset() {
@@ -328,7 +328,7 @@ export function Generator() {
           className="sticky bottom-3 z-20 mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#4f46e5] text-base font-semibold text-white shadow-[0_8px_24px_rgba(79,70,229,0.35)] transition hover:bg-[#4338ca] disabled:cursor-wait disabled:opacity-90"
         >
           <Sparkles className="size-4" aria-hidden="true" />
-          {phase === "loading" ? "문장을 만드는 중" : "맞춤 사유/보고서 문장 1초 생성하기"}
+          {phase === "loading" ? "문장을 만드는 중" : "맞춤 사유/보고서 문장 3초 생성하기"}
         </button>
       </section>
 

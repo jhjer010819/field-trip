@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { SiteFrame } from "@/components/site-frame";
 import { OPERATOR } from "@/lib/operator";
@@ -16,11 +17,23 @@ const faqs = [
   },
 ];
 
+const aboutTitle = "서비스 소개 · 교외체험학습 문장 메이커";
+const aboutDescription =
+  "교외체험학습 문장 메이커가 어떤 도구인지, 어떻게 쓰는지, 누가 운영하는지 소개합니다. 초등 신청서 사유와 결과보고서 느낀점을 3초 만에 만드는 마이멜로의 무료 도구입니다.";
+
 export const metadata: Metadata = {
-  title: "교외체험학습 서류 헬퍼",
-  description:
-    "교외체험학습 서류 헬퍼는 초등 신청서 사유와 결과보고서 느낀점을 3초 만에 만드는 마이멜로의 무료 도구입니다. 회원가입 없이 브라우저에서 바로 쓸 수 있습니다.",
+  title: aboutTitle,
+  description: aboutDescription,
   alternates: { canonical: "/about/" },
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    url: "/about/",
+    siteName: "마이멜로",
+    title: `${aboutTitle} | 마이멜로`,
+    description: aboutDescription,
+    images: [{ url: "/og.jpg?v=2", width: 1200, height: 630, alt: "교외체험학습 제출 문장 메이커 화면" }],
+  },
 };
 
 export default function AboutPage() {
@@ -40,6 +53,12 @@ export default function AboutPage() {
   return (
     <SiteFrame>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+      <Link
+        href="/"
+        className="mb-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#4f46e5] text-base font-semibold text-white shadow-[0_8px_24px_rgba(79,70,229,0.25)] transition hover:bg-[#4338ca]"
+      >
+        ✏️ 바로 문장 만들기 →
+      </Link>
       <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="space-y-6 text-sm leading-relaxed text-slate-700">
           <div>
