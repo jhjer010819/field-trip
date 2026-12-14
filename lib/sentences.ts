@@ -26,7 +26,7 @@ const EMPTY_COMPANION = "가족과 함께";
 /** With more purposes than this, upper grades get one line per purpose instead of two. */
 const FULL_DETAIL_LIMIT = 3;
 /** Stand-ins when the same subject's "○○ 시간에 배운" would come up again. */
-const REPEAT_PHRASES = ["교과서에서 본 ", "수업 때 익힌 "];
+const REPEAT_PHRASES = ["교과서에서 본 ", "수업 때 궁금했던 "];
 /** Leads into each activity after the first, so the diary reads as one day. */
 const LINKS = ["", "그다음에는 ", "또 ", "마지막으로 "];
 
@@ -187,12 +187,14 @@ function varyOpeners(sentences: string[]): string[] {
   const seen = new Set<string>();
   let repeat = 0;
   return sentences.map((sentence) =>
-    sentence.replace(/(\S+) 시간에 배운 /g, (whole, subject: string) => {
+    sentence.replace(/(\S+) 시간에 배운 /g, (whole: string, subject: string, offset: number) => {
       if (!seen.has(subject)) {
         seen.add(subject);
         return whole;
       }
       // The same subject again: say it another way instead of "과학 시간에 배운" every time.
+      // "○○ 시간에 배운 대로" reads wrong as "궁금했던 대로".
+      if (/^대로/.test(sentence.slice(offset + whole.length))) return sentence.includes("교과서") ? "수업에서 배운 " : "교과서에서 본 ";
       // Skip a stand-in whose key word ("교과서", "수업") the sentence already uses.
       const options = REPEAT_PHRASES.filter((phrase) => !sentence.includes(phrase.split(/[에 ]/)[0]));
       const pool = options.length > 0 ? options : REPEAT_PHRASES;
