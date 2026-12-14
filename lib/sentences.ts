@@ -25,6 +25,8 @@ const EMPTY_PLACE = "해당 체험 장소";
 const EMPTY_COMPANION = "가족과 함께";
 /** With more purposes than this, upper grades get one line per purpose instead of two. */
 const FULL_DETAIL_LIMIT = 3;
+/** Stand-ins when the same subject's "○○ 시간에 배운" would come up again. */
+const REPEAT_PHRASES = ["교과서에서 본 ", "수업 때 익힌 "];
 /** Leads into each activity after the first, so the diary reads as one day. */
 const LINKS = ["", "그다음에는 ", "또 ", "마지막으로 "];
 
@@ -182,12 +184,21 @@ function subjectsOf(items: string[]): string[] {
 
 /** "과학 시간에 배운 …" twice in a row reads stiffly, so later ones start with "또한". */
 function varyOpeners(sentences: string[]): string[] {
-  const used = new Set<string>();
-  return sentences.map((sentence) => {
-    const opener = /^(\S+ 시간에 배운)/.exec(sentence)?.[1];
-    if (!opener) return sentence;
-    if (used.has(opener)) return `또한 ${sentence}`;
-    used.add(opener);
-    return sentence;
-  });
+  const seen = new Set<string>();
+  let repeat = 0;
+  return sentences.map((sentence) =>
+    sentence.replace(/(\S+) 시간에 배운 /g, (whole, subject: string) => {
+      if (!seen.has(subject)) {
+        seen.add(subject);
+        return whole;
+      }
+      // The same subject again: say it another way instead of "과학 시간에 배운" every time.
+      // Skip a stand-in whose key word ("교과서", "수업") the sentence already uses.
+      const options = REPEAT_PHRASES.filter((phrase) => !sentence.includes(phrase.split(/[에 ]/)[0]));
+      const pool = options.length > 0 ? options : REPEAT_PHRASES;
+      const alt = pool[repeat % pool.length];
+      repeat += 1;
+      return alt;
+    }),
+  );
 }
