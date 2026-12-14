@@ -48,10 +48,19 @@ import {
   Users,
   Utensils,
   Wheat,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
-import { categories, categoryById, type DocKind, type GradeBand } from "@/lib/catalog";
+import {
+  MAX_PURPOSES,
+  categories,
+  categoryById,
+  presets,
+  purposeIndex,
+  type DocKind,
+  type GradeBand,
+} from "@/lib/catalog";
 import { buildSentences, type SentenceOutput } from "@/lib/sentences";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -130,13 +139,13 @@ function ClipboardIcon(props: { className?: string }) {
   );
 }
 
-const initialPurpose = categories[0].purposes[0].id;
-
 export function Generator() {
   const [doc, setDoc] = useState<DocKind>("set");
   const [grade, setGrade] = useState<GradeBand>("lower");
   const [categoryId, setCategoryId] = useState(categories[0].id);
-  const [purposeIds, setPurposeIds] = useState<string[]>([initialPurpose]);
+  const [purposeIds, setPurposeIds] = useState<string[]>([]);
+  const [custom, setCustom] = useState("");
+  const [fullNotice, setFullNotice] = useState(false);
   const [place, setPlace] = useState("");
   const [companion, setCompanion] = useState("");
   const [phase, setPhase] = useState<"idle" | "loading" | "done">("idle");
@@ -154,24 +163,34 @@ export function Generator() {
     };
   }, []);
 
+  /** Tabs only filter the list: what is already picked stays picked. */
   function selectCategory(nextId: string) {
-    const next = categoryById(nextId);
     setCategoryId(nextId);
-    setPurposeIds([next.purposes[0].id]);
-    setPurposeError(false);
   }
 
   function togglePurpose(id: string) {
-    setPurposeIds((current) => {
-      const exists = current.includes(id);
-      const next = exists ? current.filter((item) => item !== id) : [...current, id];
-      if (next.length > 0) setPurposeError(false);
-      return next;
-    });
+    if (purposeIds.includes(id)) {
+      setPurposeIds(purposeIds.filter((item) => item !== id));
+      setFullNotice(false);
+      return;
+    }
+    if (purposeIds.length >= MAX_PURPOSES) {
+      setFullNotice(true);
+      return;
+    }
+    setPurposeIds([...purposeIds, id]);
+    setPurposeError(false);
+  }
+
+  function applyPreset(ids: string[]) {
+    setPurposeIds(ids.slice(0, MAX_PURPOSES));
+    setCategoryId(purposeIndex[ids[0]]?.categoryId ?? categories[0].id);
+    setPurposeError(false);
+    setFullNotice(false);
   }
 
   function generate() {
-    if (purposeIds.length === 0) {
+    if (purposeIds.length === 0 && !custom.trim()) {
       setPurposeError(true);
       return;
     }
@@ -179,7 +198,7 @@ export function Generator() {
     setCopied(null);
     setPhase("loading");
     setOutput(null);
-    const snapshot = { doc, grade, categoryId, purposeIds, place, companion };
+    const snapshot = { doc, grade, purposeIds, place, companion, custom };
     timerRef.current = window.setTimeout(() => {
       setOutput(buildSentences(snapshot));
       setPhase("done");
@@ -194,7 +213,9 @@ export function Generator() {
     setDoc("set");
     setGrade("lower");
     setCategoryId(categories[0].id);
-    setPurposeIds([initialPurpose]);
+    setPurposeIds([]);
+    setCustom("");
+    setFullNotice(false);
     setPlace("");
     setCompanion("");
     setPhase("idle");
@@ -262,26 +283,99 @@ export function Generator() {
           </div>
         </Field>
 
-        <Field title="3. 체험/여행 카테고리 선택">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {categories.map((item) => (
-              <Chip
-                key={item.id}
-                selected={categoryId === item.id}
-                onClick={() => selectCategory(item.id)}
-                icon={ICONS[item.icon]}
-                label={item.label}
-                wide
-              />
-            ))}
+        <Field title="3. 체험 활동 고르기" aside={`여러 곳 섞어서 최대 ${MAX_PURPOSES}개`}>
+          <p className="mb-2 text-xs font-semibold text-slate-500">자주 가는 곳이면 한 번에 고르기</p>
+          <div className="flex flex-wrap gap-2">
+            {presets.map((preset) => {
+              const active =
+                preset.purposeIds.length === purposeIds.length &&
+                preset.purposeIds.every((id, index) => purposeIds[index] === id);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => applyPreset(preset.purposeIds)}
+                  className={`rounded-full border px-3 py-2 text-sm font-semibold transition ${
+                    active
+                      ? "border-[#4f46e5] bg-[#eef2ff] text-[#3730a3]"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                  }`}
+                >
+                  <span aria-hidden="true">{preset.emoji}</span> {preset.label}
+                </button>
+              );
+            })}
           </div>
-        </Field>
 
-        <Field
-          title="4. 세부 체험 목적 (복수 선택 가능)"
-          aside="여러 개 선택 가능"
-        >
-          <div className="flex flex-col gap-2">
+          <div className="mt-4 rounded-2xl border border-indigo-100 bg-[#f8f8ff] p-3" aria-live="polite">
+            <p className="text-xs font-bold text-indigo-700">
+              고른 활동 {purposeIds.length}/{MAX_PURPOSES}
+            </p>
+            {purposeIds.length === 0 ? (
+              <p className="mt-1.5 text-sm leading-6 text-slate-500">
+                아래에서 활동을 골라 주세요. 카테고리를 바꿔도 고른 활동은 그대로 남아요.
+              </p>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {purposeIds.map((id) => {
+                  const entry = purposeIndex[id];
+                  if (!entry) return null;
+                  const Icon = ICONS[entry.purpose.icon];
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => togglePurpose(id)}
+                      aria-label={`${entry.purpose.label} 빼기`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#4f46e5] py-1.5 pr-2 pl-3 text-sm font-semibold text-white"
+                    >
+                      {Icon ? <Icon className="size-3.5" aria-hidden="true" /> : null}
+                      {entry.purpose.label}
+                      <X className="size-3.5 opacity-80" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {fullNotice ? (
+              <p className="mt-2 text-xs font-semibold text-rose-600" role="alert">
+                최대 {MAX_PURPOSES}개까지 고를 수 있어요. 하나를 빼고 골라 주세요.
+              </p>
+            ) : null}
+          </div>
+
+          <div className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="활동 카테고리">
+            {categories.map((item) => {
+              const count = item.purposes.filter((purpose) => purposeIds.includes(purpose.id)).length;
+              const Icon = ICONS[item.icon];
+              const active = categoryId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => selectCategory(item.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition ${
+                    active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700"
+                  }`}
+                >
+                  {Icon ? <Icon className="size-4" aria-hidden="true" /> : null}
+                  {item.label}
+                  {count > 0 ? (
+                    <span
+                      className={`rounded-full px-1.5 text-xs ${active ? "bg-white text-slate-900" : "bg-[#4f46e5] text-white"}`}
+                    >
+                      {count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2" role="tabpanel">
             {category.purposes.map((purpose) => (
               <Chip
                 key={purpose.id}
@@ -295,14 +389,31 @@ export function Generator() {
           </div>
           {purposeError ? (
             <p className="mt-2 text-sm text-rose-600" role="alert">
-              세부 목적을 하나 이상 골라 주세요.
+              활동을 하나 이상 고르거나 아래에 직접 적어 주세요.
             </p>
           ) : null}
         </Field>
 
+        <label className="mt-6 block">
+          <span className="mb-2 flex items-baseline justify-between gap-3">
+            <span className="text-sm font-bold text-slate-900 sm:text-base">4. 직접 추가할 활동 (선택)</span>
+            <span className="shrink-0 text-xs text-slate-400">그날만의 특별한 일</span>
+          </span>
+          <input
+            value={custom}
+            onChange={(event) => {
+              setCustom(event.target.value);
+              if (event.target.value.trim()) setPurposeError(false);
+            }}
+            maxLength={40}
+            placeholder="예: 판다 루이바오 보기, 눈사람 만들기"
+            className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white"
+          />
+        </label>
+
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-800">5. 방문 장소명 (수동 입력)</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-800">5. 방문 장소명</span>
             <input
               value={place}
               onChange={(event) => setPlace(event.target.value)}
@@ -311,7 +422,7 @@ export function Generator() {
             />
           </label>
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-800">6. 동반자 (수동 입력)</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-800">6. 동반자</span>
             <input
               value={companion}
               onChange={(event) => setCompanion(event.target.value)}
