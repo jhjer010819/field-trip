@@ -25,8 +25,6 @@ const EMPTY_PLACE = "해당 체험 장소";
 const EMPTY_COMPANION = "가족과 함께";
 /** With more purposes than this, upper grades get one line per purpose instead of two. */
 const FULL_DETAIL_LIMIT = 3;
-/** The place name goes into these "{at}" spots of a lower-grade report (0-based). */
-const PLACE_SPOTS = new Set([0, 2]);
 /** Leads into each activity after the first, so the diary reads as one day. */
 const LINKS = ["", "그다음에는 ", "또 ", "마지막으로 "];
 
@@ -46,8 +44,8 @@ export function buildSentences(input: SentenceInput): SentenceOutput {
     application: buildApplication(place, companion, purposes, input.grade, custom),
     report:
       input.grade === "lower"
-        ? buildLowerReport(place, typed, companion, purposes, custom, random)
-        : buildUpperReport(place, typed, companion, purposes, custom, closerCategory),
+        ? buildLowerReport(place, companion, purposes, custom, random)
+        : buildUpperReport(place, companion, purposes, custom, closerCategory),
   };
 }
 
@@ -91,7 +89,6 @@ function buildApplication(
  */
 function buildLowerReport(
   place: string,
-  typed: string,
   companion: string,
   purposes: PurposeCopy[],
   custom: string,
@@ -123,12 +120,11 @@ function buildLowerReport(
   const last = lines[lines.length - 1];
   body.push(last ? last[2] : "다음에도 이런 체험을 또 해 보고 싶다.");
 
-  return fillPlace([`${companion} ${place}에 다녀왔다.`, ...body], typed).join(" ");
+  return dropPlaceSpots([`${companion} ${place}에 다녀왔다.`, ...body]).join(" ");
 }
 
 function buildUpperReport(
   place: string,
-  typed: string,
   companion: string,
   purposes: PurposeCopy[],
   custom: string,
@@ -136,9 +132,6 @@ function buildUpperReport(
 ): string {
   const perPurpose = purposes.length > FULL_DETAIL_LIMIT ? 1 : 2;
   const body = varyOpeners(purposes.flatMap((purpose) => reportSentences(purpose).slice(0, perPurpose)));
-  // Name the place again where a later activity starts from what was learned in class.
-  const spot = body.findIndex((sentence, index) => index > 0 && /^(또한 )?\S+ 시간에 배운/.test(sentence));
-  if (typed && spot > 0) body[spot] = withPlace(body[spot], typed);
   if (custom) {
     body.push(
       body.length > 0
@@ -148,12 +141,6 @@ function buildUpperReport(
   }
   const closer = closerCategory ? closers[closerCategory]?.upper : undefined;
   return [`${companion} ${place}에 다녀왔다.`, ...body, ...(closer ? [closer] : [])].join(" ");
-}
-
-/** "또한 과학 시간에…" → "또한 에버랜드에서 과학 시간에…" */
-function withPlace(sentence: string, place: string): string {
-  const at = `${place}에서 `;
-  return sentence.startsWith("또한 ") ? `또한 ${at}${sentence.slice(3)}` : `${at}${sentence}`;
 }
 
 function pickDiary(purpose: PurposeCopy, random: () => number): DiaryLine {
@@ -166,16 +153,9 @@ function pickDiary(purpose: PurposeCopy, random: () => number): DiaryLine {
   return [first, second, "다음에도 또 해 보고 싶다."];
 }
 
-/** Puts the place name into some "{at}" spots and drops the rest. */
-function fillPlace(sentences: string[], typed: string): string[] {
-  let spot = 0;
-  return sentences.map((sentence) =>
-    sentence.replace(/\{at\}/g, () => {
-      const use = typed !== "" && PLACE_SPOTS.has(spot);
-      spot += 1;
-      return use ? `${typed}에서 ` : "";
-    }),
-  );
+/** The place is named once, in the opening line; the "{at}" spots in the diary lines are dropped. */
+function dropPlaceSpots(sentences: string[]): string[] {
+  return sentences.map((sentence) => sentence.replace(/\{at\}/g, ""));
 }
 
 function planItems(purpose: PurposeCopy, grade: GradeBand): string[] {
