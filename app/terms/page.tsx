@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SiteFrame } from "@/components/site-frame";
+import { COUPANG_ENABLED } from "@/lib/features";
 import { OPERATOR } from "@/lib/operator";
 
 export const metadata: Metadata = {
@@ -24,9 +25,11 @@ export default function TermsPage() {
             문장을 그대로 제출해서 생기는 일은 이용자에게 있습니다. 서비스는 문장의 사실 여부나 학교의 접수 결과를 보장하지 않습니다.
           </p>
           <p>화면을 자동으로 반복 호출해 이용을 방해하는 방식으로 쓰지 않습니다.</p>
-          <p>
-            문장 아래의 쿠팡 파트너스 광고를 눌러 구매가 이루어지면 쿠팡으로부터 수수료를 받을 수 있습니다. 광고 상품의 판매와 배송은 쿠팡이 담당합니다.
-          </p>
+          {COUPANG_ENABLED ? (
+            <p>
+              문장 아래의 쿠팡 파트너스 광고를 눌러 구매가 이루어지면 쿠팡으로부터 수수료를 받을 수 있습니다. 광고 상품의 판매와 배송은 쿠팡이 담당합니다.
+            </p>
+          ) : null}
           <p>화면 구성과 문장 예시는 사전 고지 없이 달라질 수 있습니다.</p>
           <p>
             운영:{" "}

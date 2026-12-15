@@ -61,6 +61,7 @@ import {
   type DocKind,
   type GradeBand,
 } from "@/lib/catalog";
+import { COUPANG_ENABLED } from "@/lib/features";
 import { buildSentences, type SentenceOutput } from "@/lib/sentences";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -508,7 +509,7 @@ export function Generator() {
                 <span aria-hidden="true">💡 </span>
                 안내: 칸마다 있는 복사 버튼으로 신청서 사유란과 보고서란에 따로 붙여넣으시면 됩니다.
               </p>
-              <CoupangAd />
+              {COUPANG_ENABLED ? <CoupangAd /> : null}
             </div>
           )}
         </section>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SiteFrame } from "@/components/site-frame";
+import { COUPANG_ENABLED } from "@/lib/features";
 import { OPERATOR } from "@/lib/operator";
 
 const faqs = [
@@ -106,7 +107,7 @@ export default function AboutPage() {
                 {OPERATOR.name}
               </a>
               는 영유아·초등 아이를 키우는 부모가 바로 쓸 수 있는 도구와 생활 안내를 만듭니다. 이 도구는 무료이며, 운영비를
-              위해 문장 결과 아래에 광고가 표시됩니다.
+              위해 {COUPANG_ENABLED ? "문장 결과 아래에 광고가 표시됩니다." : "광고가 표시될 수 있습니다."}
             </p>
             <p className="mt-1">
               문장이 이상하거나 고쳤으면 하는 점이 있으면{" "}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SiteFrame } from "@/components/site-frame";
+import { COUPANG_ENABLED } from "@/lib/features";
 import { OPERATOR } from "@/lib/operator";
 
 export const metadata: Metadata = {
@@ -36,10 +37,12 @@ export default function PrivacyPage() {
           </p>
 
           <h2 className="pt-2 font-bold text-slate-900">광고</h2>
-          <p>
-            문장 결과 아래에는 쿠팡 파트너스 광고가 표시됩니다. 그 영역은 쿠팡이 제공하며, 쿠팡이 쿠키를 사용할 수
-            있습니다. 광고를 눌러 구매가 이루어지면 운영자가 쿠팡으로부터 수수료를 받을 수 있습니다.
-          </p>
+          {COUPANG_ENABLED ? (
+            <p>
+              문장 결과 아래에는 쿠팡 파트너스 광고가 표시됩니다. 그 영역은 쿠팡이 제공하며, 쿠팡이 쿠키를 사용할 수
+              있습니다. 광고를 눌러 구매가 이루어지면 운영자가 쿠팡으로부터 수수료를 받을 수 있습니다.
+            </p>
+          ) : null}
           <p>
             이 사이트에는 Google AdSense 광고가 표시될 수 있습니다. Google을 포함한 제3자 광고 업체는 쿠키를 사용해,
             이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 게재합니다. 맞춤 광고는{" "}
