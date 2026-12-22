@@ -519,12 +519,12 @@ export function Generator() {
 
 const coupangBanners = {
   narrow: {
-    src: "https://ads-partners.coupang.com/widgets.html?id=1047934&template=carousel&trackingCode=AF7694438&subId=&width=250&height=140&tsource=",
+    src: "https://ads-partners.coupang.com/widgets.html?id=1047934&template=carousel&trackingCode=AF7694438&subId=MallowWeb&width=250&height=140&tsource=",
     width: 250,
     height: 140,
   },
   wide: {
-    src: "https://ads-partners.coupang.com/widgets.html?id=1047891&template=carousel&trackingCode=AF7694438&subId=&width=680&height=140&tsource=",
+    src: "https://ads-partners.coupang.com/widgets.html?id=1047891&template=carousel&trackingCode=AF7694438&subId=MallowWeb&width=680&height=140&tsource=",
     width: 680,
     height: 140,
   },
